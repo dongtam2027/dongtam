@@ -133,20 +133,25 @@
   function maskSid(sid) { return sid ? sid.slice(0, -3) + '***' : ''; }
   function pct(v, d) { return (v * 100).toFixed(d == null ? 0 : d) + '%'; }
 
-  // 포닉스 이미지(assets/phoenix.png)가 있으면 쓰고, 없으면 분반 배지로 대신한다
-  const phoenixImg = typeof Image !== 'undefined' ? new Image() : {};
-  let phoenixReady = null;
-  function loadPhoenix() {
-    if (phoenixReady) return phoenixReady;
-    phoenixReady = new Promise(res => {
-      phoenixImg.onload = () => res(true);
-      phoenixImg.onerror = () => res(false);
-      phoenixImg.src = 'assets/phoenix.png';
-    });
-    return phoenixReady;
+  // 포닉스 이미지: assets/phoenix1.png~phoenix15.png(분반별)가 있으면 그걸,
+  // 없으면 assets/phoenix.png(공통)를, 그것도 없으면 분반 배지로 대신한다
+  const phxImgs = {};
+  let phxLoading = null;
+  function loadImg(src) {
+    return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
   }
+  function loadPhoenix() {
+    if (phxLoading) return phxLoading;
+    if (typeof Image === 'undefined') return (phxLoading = Promise.resolve());
+    phxLoading = Promise.all([
+      loadImg('assets/phoenix.png').then(im => { phxImgs.all = im; }),
+      ...Array.from({ length: CLASS_COUNT }, (_, i) => loadImg(`assets/phoenix${i + 1}.png`).then(im => { phxImgs[i + 1] = im; })),
+    ]);
+    return phxLoading;
+  }
+  function phoenixFor(cls) { return (cls && phxImgs[cls]) || phxImgs.all || null; }
 
   G.PX = { CFG, FIELDS, STATS, STAT_LABEL, CLASS_COUNT, CLASS_COLORS, rng, shuffle, drawStatMap, fieldOfStat,
     classStats, levelOf, personalStats, parseCSV, toCSV, downloadText, esc, toast, maskSid, pct,
-    phoenixImg, loadPhoenix };
+    loadPhoenix, phoenixFor };
 })(typeof window !== 'undefined' ? window : globalThis);

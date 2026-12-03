@@ -23,23 +23,45 @@
       cls: tm.cls, color: tm.color, atk: tm.atk, spd: tm.spd, crit: tm.crit, cdmg: tm.cdmg, dr: tm.dr,
       max: tm.hp, hp: tm.hp, power: tm.power,
       x: 0, y: 0, vx: 0, vy: 0, opp: null, last: null, lost: 0, timer: 0,
-      alive: true, kills: 0, rank: null, lunge: 0, flash: 0, fade: 1, wander: null,
+      alive: true, kills: 0, rank: null, lunge: 0, flash: 0, fade: 1, wander: null, meet: null, wasPaired: false,
     }));
-    // 첫 대진: 무작위 순서로 둥글게 세우고, 이웃끼리 짝을 짓는다. 맨 앞 1마리는 부전승
+    // 첫 대진: 15마리 모두 원 둘레에 무작위 순서로 선다.
+    // 무작위로 짝을 지은 7쌍은 경기장 곳곳에 흩어진 결투 지점으로 가서 싸우고,
+    // 남은 1마리(무작위 부전승)는 경기장을 돌아다니며 기다린다.
     const order = G.PX.shuffle(this.units, R);
-    this.bye = order[0];
-    this.bye.x = CENTER.x; this.bye.y = CENTER.y;
-    const rest = order.slice(1), n = rest.length;
-    rest.forEach((u, i) => {
+    const n = order.length;
+    order.forEach((u, i) => {
       const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-      u.x = CENTER.x + Math.cos(a) * RADIUS * 0.82; u.y = CENTER.y + Math.sin(a) * RADIUS * 0.82;
+      u.x = CENTER.x + Math.cos(a) * RADIUS * 0.84; u.y = CENTER.y + Math.sin(a) * RADIUS * 0.84;
     });
-    for (let i = 0; i + 1 < n; i += 2) this.pair(rest[i], rest[i + 1]);
+    const picks = G.PX.shuffle(this.units, R);
+    this.bye = picks[0];
+    const rest = picks.slice(1);
+    const pairs = [];
+    for (let i = 0; i + 1 < rest.length; i += 2) pairs.push([rest[i], rest[i + 1]]);
+    // 결투 지점: 경기장 안쪽에 서로 떨어진 점들
+    const spots = [];
+    for (let tries = 0; spots.length < pairs.length && tries < 3000; tries++) {
+      const a = R() * Math.PI * 2, r = Math.sqrt(R()) * RADIUS * 0.66;
+      const p = { x: CENTER.x + Math.cos(a) * r, y: CENTER.y + Math.sin(a) * r };
+      const minGap = tries < 2000 ? 175 : 110;
+      if (spots.every(q => Math.hypot(q.x - p.x, q.y - p.y) > minGap)) spots.push(p);
+    }
+    while (spots.length < pairs.length) spots.push({ x: CENTER.x, y: CENTER.y });
+    // 각 쌍은 두 포닉스의 가운데에서 가장 가까운 빈 결투 지점으로
+    pairs.forEach(([a, b]) => {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      let best = 0;
+      spots.forEach((q, k) => { if (Math.hypot(q.x - mx, q.y - my) < Math.hypot(spots[best].x - mx, spots[best].y - my)) best = k; });
+      const spot = spots.splice(best, 1)[0];
+      this.pair(a, b);
+      a.meet = { x: spot.x - 34, y: spot.y }; b.meet = { x: spot.x + 34, y: spot.y };
+    });
     this.units.forEach(u => { u.timer = (0.3 + R() * 0.7) / (u.spd * this.tempo); });
   }
 
   BattleEngine.prototype.pair = function (a, b) {
-    a.opp = b; b.opp = a; a.lost = 0; b.lost = 0;
+    a.opp = b; b.opp = a; a.lost = 0; b.lost = 0; a.wasPaired = true; b.wasPaired = true; a.meet = null; b.meet = null;
     a.timer = (0.3 + this.rand() * 0.7) / (a.spd * this.tempo); b.timer = (0.3 + this.rand() * 0.7) / (b.spd * this.tempo);
     this.events.push({ type: 'pair', a: a.cls, b: b.cls });
   };
@@ -68,12 +90,16 @@
       u.lunge = Math.max(0, u.lunge - dt * 4); u.flash = Math.max(0, u.flash - dt * 5);
       if (u.opp) {
         const o = u.opp, dx = o.x - u.x, dy = o.y - u.y, d = Math.hypot(dx, dy) || 1;
-        if (d > RANGE) { u.x += dx / d * SPEED * dt; u.y += dy / d * SPEED * dt; }
+        if (u.meet && d > RANGE * 1.05) {
+          // 첫 결투: 정해진 결투 지점으로 이동
+          const mx = u.meet.x - u.x, my = u.meet.y - u.y, md = Math.hypot(mx, my);
+          if (md > 4) { u.x += mx / md * SPEED * dt; u.y += my / md * SPEED * dt; }
+        } else if (d > RANGE) { u.meet = null; u.x += dx / d * SPEED * dt; u.y += dy / d * SPEED * dt; }
         else if (d < RANGE * 0.7) { u.x -= dx / d * SPEED * 0.4 * dt; u.y -= dy / d * SPEED * 0.4 * dt; }
       } else {
-        // 대기: 경기장 가운데 근처를 천천히 맴돈다
+        // 대기: 경기장 곳곳을 무작위로 돌아다닌다
         if (!u.wander || Math.hypot(u.wander.x - u.x, u.wander.y - u.y) < 10) {
-          const a = R() * Math.PI * 2, r = R() * RADIUS * 0.35;
+          const a = R() * Math.PI * 2, r = Math.sqrt(R()) * RADIUS * 0.75;
           u.wander = { x: CENTER.x + Math.cos(a) * r, y: CENTER.y + Math.sin(a) * r };
         }
         const dx = u.wander.x - u.x, dy = u.wander.y - u.y, d = Math.hypot(dx, dy) || 1;
