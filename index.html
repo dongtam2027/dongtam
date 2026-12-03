@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF2E2">
 <title>포닉스 강화하기</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261203c">
 <style>
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .wrap { max-width: 520px; margin: 0 auto; padding: 14px; }
@@ -193,10 +193,10 @@
 
 <div id="modal" class="modal-bg hidden"><div class="modal"><div class="big" id="m-icon"></div><h3 id="m-title"></h3><p class="muted" id="m-text"></p><div id="m-btns"></div></div></div>
 
-<script src="config.js"></script>
-<script src="js/common.js"></script>
-<script src="js/mock.js"></script>
-<script src="js/api.js"></script>
+<script src="config.js?v=20261203c"></script>
+<script src="js/common.js?v=20261203c"></script>
+<script src="js/mock.js?v=20261203c"></script>
+<script src="js/api.js?v=20261203c"></script>
 <script>
 (function () {
   const { FIELDS, CLASS_COLORS, esc, toast, personalStats } = PX;
@@ -225,7 +225,7 @@
   function phoenixHTML(cls, level, gold, size) {
     const color = CLASS_COLORS[(cls || 1) - 1];
     const s = size || (110 + level * 9);
-    const im = PX.phoenixFor(cls);
+    const im = PX.phoenixFor ? PX.phoenixFor(cls) : null;
     const img = im
       ? `<img src="${im.src}" alt="${cls ? cls + '분반 ' : ''}포닉스">`
       : `<div class="badge" style="background:${color};font-size:${s * (cls >= 10 ? 0.14 : 0.16)}px">${cls ? cls + '분반' : '?'}</div>`;

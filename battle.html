@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>포닉스 대전</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261203c">
 <style>
   html, body { height: 100%; overflow: hidden; background: #2B1A14; }
   #stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -156,14 +156,15 @@
   <button class="btn" id="c-full">전체 화면</button>
 </div>
 
-<script src="config.js"></script>
-<script src="js/common.js"></script>
-<script src="js/mock.js"></script>
-<script src="js/api.js"></script>
-<script src="js/battle-engine.js"></script>
+<script src="config.js?v=20261203c"></script>
+<script src="js/common.js?v=20261203c"></script>
+<script src="js/mock.js?v=20261203c"></script>
+<script src="js/api.js?v=20261203c"></script>
+<script src="js/battle-engine.js?v=20261203c"></script>
 <script>
 (function () {
   const { FIELDS, STATS, STAT_LABEL, CLASS_COLORS, esc, toast, classStats } = PX;
+  const phoenixFor = c => (PX.phoenixFor ? PX.phoenixFor(c) : null);
   const B = PX.CFG.BATTLE || {};
   const $ = id => document.getElementById(id);
   const SNAP = 'phonix_battle_snapshot';
@@ -249,7 +250,7 @@
   const OVS = ['ov-setup', 'ov-reveal', 'ov-intro', 'ov-count', 'ov-champ'];
   function showOv(id) { OVS.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
   function phxBig(t, size) {
-    const im = PX.phoenixFor(t.cls);
+    const im = phoenixFor(t.cls);
     const img = im ? `<img src="${im.src}" alt="">` : `<div class="badge" style="background:${t.color};font-size:${size * (t.cls >= 10 ? 0.13 : 0.15)}em">${t.cls}분반</div>`;
     return `<div class="phx-big" style="width:${size}em;height:${size}em;margin:0 auto"><div class="aura" style="background:radial-gradient(circle, ${t.color}, transparent 70%)"></div>${img}</div>`;
   }
@@ -394,7 +395,7 @@
       const ag = ctx.createRadialGradient(px, py, r * 0.6, px, py, r * 1.7);
       ag.addColorStop(0, u.color + 'AA'); ag.addColorStop(1, u.color + '00');
       ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(px, py, r * 1.7, 0, Math.PI * 2); ctx.fill();
-      const im = PX.phoenixFor(u.cls);
+      const im = phoenixFor(u.cls);
       if (im) {
         ctx.drawImage(im, px - r * 1.25, py - r * 1.25, r * 2.5, r * 2.5);
       } else {
@@ -455,7 +456,7 @@
   });
   let hideT; document.addEventListener('mousemove', () => { $('ctrl').classList.remove('fade'); clearTimeout(hideT); hideT = setTimeout(() => { if (scene !== 'setup') $('ctrl').classList.add('fade'); }, 2500); });
 
-  PX.loadPhoenix().then(() => { resize(); });
+  (PX.loadPhoenix ? PX.loadPhoenix() : Promise.resolve()).then(() => { resize(); });
   resize(); renderSetup(); requestAnimationFrame(loop);
 })();
 </script>
