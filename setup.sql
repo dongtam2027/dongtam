@@ -330,7 +330,7 @@ language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
   perform _require_admin();
-  if p_replace then delete from roster; end if;
+  if p_replace then delete from roster where true; end if;
   insert into roster (sid, cls)
   select r->>'sid', (r->>'class')::int from json_array_elements(p_rows) r
   on conflict (sid) do update set cls = excluded.cls;

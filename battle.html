@@ -249,7 +249,8 @@
   const OVS = ['ov-setup', 'ov-reveal', 'ov-intro', 'ov-count', 'ov-champ'];
   function showOv(id) { OVS.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
   function phxBig(t, size) {
-    const img = PX.phoenixImg.complete && PX.phoenixImg.naturalWidth ? '<img src="assets/phoenix.png" alt="">' : `<div class="badge" style="background:${t.color};font-size:${size * 0.22}em">${t.cls}</div>`;
+    const im = PX.phoenixFor(t.cls);
+    const img = im ? `<img src="${im.src}" alt="">` : `<div class="badge" style="background:${t.color};font-size:${size * (t.cls >= 10 ? 0.13 : 0.15)}em">${t.cls}분반</div>`;
     return `<div class="phx-big" style="width:${size}em;height:${size}em;margin:0 auto"><div class="aura" style="background:radial-gradient(circle, ${t.color}, transparent 70%)"></div>${img}</div>`;
   }
 
@@ -393,8 +394,9 @@
       const ag = ctx.createRadialGradient(px, py, r * 0.6, px, py, r * 1.7);
       ag.addColorStop(0, u.color + 'AA'); ag.addColorStop(1, u.color + '00');
       ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(px, py, r * 1.7, 0, Math.PI * 2); ctx.fill();
-      if (PX.phoenixImg.complete && PX.phoenixImg.naturalWidth) {
-        ctx.drawImage(PX.phoenixImg, px - r * 1.25, py - r * 1.25, r * 2.5, r * 2.5);
+      const im = PX.phoenixFor(u.cls);
+      if (im) {
+        ctx.drawImage(im, px - r * 1.25, py - r * 1.25, r * 2.5, r * 2.5);
       } else {
         ctx.fillStyle = u.color; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 4 * S; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -405,7 +407,7 @@
       // 이름표와 체력바
       const bw = r * 2.4, bh = 7 * S, by = py - r * 1.55;
       ctx.fillStyle = '#5B2A1C'; ctx.font = `800 ${15 * S}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`${u.cls}분반${!u.opp && u.alive && E.t < 1.5 && u === E.bye ? ' · 부전승' : ''}`, px, by - 5 * S);
+      ctx.fillText(`${u.cls}분반${u === E.bye && !u.wasPaired && u.alive ? ' · 부전승' : ''}`, px, by - 5 * S);
       ctx.fillStyle = '#EAD7BC'; ctx.fillRect(px - bw / 2, by, bw, bh);
       const hr = Math.max(0, u.hp / u.max);
       ctx.fillStyle = hr > .5 ? '#5BAE6A' : hr > .25 ? '#E8B43A' : '#D9534A';

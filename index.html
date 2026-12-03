@@ -225,9 +225,10 @@
   function phoenixHTML(cls, level, gold, size) {
     const color = CLASS_COLORS[(cls || 1) - 1];
     const s = size || (110 + level * 9);
-    const img = PX.phoenixImg.complete && PX.phoenixImg.naturalWidth
-      ? `<img src="assets/phoenix.png" alt="포닉스">`
-      : `<div class="badge" style="background:${color};font-size:${s * 0.2}px">${cls ? cls + '반' : '?'}</div>`;
+    const im = PX.phoenixFor(cls);
+    const img = im
+      ? `<img src="${im.src}" alt="${cls ? cls + '분반 ' : ''}포닉스">`
+      : `<div class="badge" style="background:${color};font-size:${s * (cls >= 10 ? 0.14 : 0.16)}px">${cls ? cls + '분반' : '?'}</div>`;
     return `<div class="phx" style="width:${s}px;height:${s}px"><div class="aura ${gold ? 'gold' : ''}" style="background:radial-gradient(circle, ${color} 0%, transparent 70%);transform:scale(${1 + level * 0.03})"></div>${img}</div>`;
   }
 
