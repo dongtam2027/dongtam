@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF2E2">
+<title>포닉스 강화하기</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 14px; }
+  header.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; max-width: 520px; margin: 0 auto; }
+  header.top .title { font-weight: 800; font-size: 17px; }
+  .status-banner { margin: 0 14px 10px; max-width: 492px; padding: 10px 12px; border-radius: 12px; font-weight: 700; text-align: center; }
+  @media (min-width: 521px) { .status-banner { margin: 0 auto 10px; } }
+  .status-banner.ready { background: #FFF0D6; color: #8A4B12; }
+  .status-banner.ended { background: #EFE3D2; color: var(--ink-2); }
+
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: #FFFAF2; border-top: 1px solid var(--line);
+    display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 20; }
+  nav.tabs button { flex: 1; border: 0; background: none; font: inherit; padding: 10px 0 12px; color: var(--ink-2); font-weight: 700; font-size: 13px; }
+  nav.tabs button .ic { display: block; font-size: 20px; line-height: 1.2; }
+  nav.tabs button.on { color: var(--brand-d); }
+
+  /* 로그인 */
+  .hero { text-align: center; padding: 30px 10px 10px; }
+  .hero h1 { font-size: 26px; margin: 10px 0 4px; }
+
+  /* 내 포닉스 */
+  .phx-card { text-align: center; }
+  .lv { display: inline-block; background: var(--ink); color: #fff; border-radius: 99px; padding: 2px 12px; font-weight: 800; font-size: 13px; }
+  .field-row { display: grid; grid-template-columns: 74px 1fr 34px; gap: 10px; align-items: center; margin: 9px 0; }
+  .field-row .nm { font-weight: 700; }
+  .field-row .ct { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .field-row.bump .bar > i { background: var(--gold); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+  .gold-banner { background: linear-gradient(90deg, #F6D27A, #E0A93A); color: #5B2A1C; border-radius: 12px; padding: 10px; font-weight: 800; text-align: center; margin-top: 10px; }
+  .hint { display: flex; gap: 10px; align-items: center; }
+  .hint .ic { font-size: 28px; }
+
+  /* 진행도 */
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin-bottom: 8px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 4px; vertical-align: -2px; border: 2.5px solid; }
+  .legend .l-none::before { border-color: #CDBBA4; background: #fff; }
+  .legend .l-v::before { border-color: var(--blue); background: #fff; }
+  .legend .l-c::before { border-color: var(--green); background: #fff; }
+  .legend .l-miss::before { border-color: var(--red); background: #fff; }
+  .prow { display: grid; grid-template-columns: 82px 1fr; gap: 8px; align-items: start; margin-bottom: 10px; }
+  .pfield { border: 2.5px solid transparent; background: #F3E6D2; border-radius: 10px; padding: 8px 6px; text-align: center; font-weight: 800; font-size: 13px; }
+  .pfield.miss { border-color: var(--red); background: #FFF1EE; color: var(--red); }
+  .pclubs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pclub { border: 2.5px solid #CDBBA4; background: #fff; border-radius: 10px; padding: 6px 9px; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .pclub.v { border-color: var(--blue); }
+  .pclub.c { border-color: var(--green); }
+
+  /* 지도 */
+  .map-wrap { display: grid; grid-template-columns: 48px 1fr; gap: 8px; margin-top: 10px; align-items: end; }
+  .search { position: relative; }
+  .search-list { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--line); border-radius: 10px; z-index: 10; max-height: 220px; overflow: auto; box-shadow: var(--shadow); }
+  .search-list button { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; padding: 10px 12px; border-bottom: 1px solid #F3E6D2; }
+  .floor-stage { position: relative; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--line); }
+  .floor-stage img { display: block; width: 100%; }
+  .floor-ph { aspect-ratio: 1 / 1; display: grid; place-items: center; color: var(--ink-2); font-size: 13px; text-align: center; padding: 20px;
+    background-image: linear-gradient(#F3E6D2 1px, transparent 1px), linear-gradient(90deg, #F3E6D2 1px, transparent 1px); background-size: 24px 24px; }
+  .floor-label { position: absolute; top: 8px; right: 10px; background: var(--ink); color: #fff; font-weight: 800; border-radius: 8px; padding: 2px 10px; }
+  .floor-btns { display: flex; flex-direction: column-reverse; gap: 6px; }
+  .floor-btns button { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: #FFFAF2; font: inherit; font-weight: 800; color: var(--ink); box-shadow: var(--shadow); }
+  .floor-btns button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .mk { position: absolute; transform: translate(-50%, -50%); background: #fff; border: 2.5px solid #CDBBA4; border-radius: 8px; padding: 2px 6px; font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .mk.v { border-color: var(--blue); } .mk.c { border-color: var(--green); }
+  .mk.focus { border-color: var(--brand); background: #FFF1DE; z-index: 4; animation: pulse 1s ease-in-out infinite; outline: 3px solid var(--brand); outline-offset: 2px; }
+  @keyframes pulse { 50% { transform: translate(-50%, -50%) scale(1.15); } }
+
+  /* 문제 */
+  .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 50; overflow: auto; }
+  .sheet .wrap { padding-top: 22px; }
+  .visit-ok { background: #DDF0E2; color: var(--green); font-weight: 800; border-radius: 12px; padding: 10px 12px; text-align: center; }
+  .qtext { font-size: 19px; font-weight: 800; margin: 16px 0; }
+  .choice { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 14px; font: inherit; font-weight: 600; margin-bottom: 10px; color: var(--ink); }
+  .choice .no { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #F3E6D2; display: grid; place-items: center; font-weight: 800; }
+  .choice.sel { border-color: var(--brand); background: #FFF1DE; }
+  .choice.ans { border-color: var(--green); background: #E7F5EB; }
+  .choice.wrong { border-color: var(--red); background: #FBE9E6; }
+  .result { border-radius: 14px; padding: 16px; text-align: center; font-weight: 800; font-size: 18px; margin: 14px 0; }
+  .result.ok { background: #DDF0E2; color: var(--green); }
+  .result.no { background: #FBE9E6; color: var(--red); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(60, 30, 20, .35); z-index: 60; display: grid; place-items: center; padding: 20px; }
+  .modal { background: var(--card); border-radius: 18px; padding: 22px; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .modal .big { font-size: 40px; }
+</style>
+</head>
+<body>
+<div id="demo-flag" class="demo-flag hidden">데모 모드 · 기록은 이 기기에만 저장돼요</div>
+
+<!-- 로그인 -->
+<section id="v-login" class="hidden">
+  <div class="wrap">
+    <div class="hero">
+      <div id="login-phx"></div>
+      <h1>포닉스 강화하기</h1>
+      <div class="muted">동아리 부스를 돌며 우리 분반 포닉스를 키워요</div>
+    </div>
+    <div class="card">
+      <label class="lbl" for="in-sid">학번</label>
+      <input id="in-sid" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="숫자 8~10자리">
+      <div id="class-box">
+        <label class="lbl" for="in-class">분반</label>
+        <select id="in-class"><option value="">분반을 선택해 주세요</option></select>
+      </div>
+      <div id="login-err" class="small" style="color:var(--red);margin-top:8px"></div>
+      <button id="btn-login" class="btn block" style="margin-top:14px">시작하기</button>
+      <p class="small muted" style="margin:12px 0 0">학번은 행사 집계에만 쓰고 행사가 끝나면 삭제해요.<br>폰이 바뀌어도 같은 학번을 입력하면 기록이 그대로 이어져요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 메인 -->
+<section id="v-main" class="hidden">
+  <header class="top">
+    <div class="grow">
+      <div class="title" id="hd-title">분반의 포닉스</div>
+      <div class="small muted" id="hd-sid"></div>
+    </div>
+    <button class="btn ghost sm" id="btn-switch">다른 학번으로</button>
+  </header>
+  <div id="status-banner" class="status-banner hidden"></div>
+
+  <div id="tab-home" class="wrap">
+    <div class="card phx-card">
+      <div id="home-phx"></div>
+      <div style="margin-top:8px"><span class="lv" id="home-lv">Lv.1</span></div>
+      <div class="muted small" style="margin-top:4px">모은 스티커 <b id="home-total">0</b>장</div>
+    </div>
+    <div class="card">
+      <h3>분야별 스티커</h3>
+      <div id="home-fields"></div>
+      <p class="small muted" style="margin:8px 0 0">어떤 분야가 어떤 능력치가 될지는 결투 직전에 추첨해요!</p>
+    </div>
+    <div class="card">
+      <h3>전 분야 달성</h3>
+      <div class="chips" id="home-chips"></div>
+      <div id="home-gold" class="gold-banner hidden">전 분야 달성! 우리 분반 포닉스의 공격력이 올라가요</div>
+      <div id="home-left" class="small muted center" style="margin-top:8px"></div>
+    </div>
+    <div class="card hidden" id="class-card">
+      <h3>우리 분반</h3>
+      <div id="class-score"></div>
+      <div id="class-progress"></div>
+    </div>
+    <div class="card hint">
+      <div class="ic">📷</div>
+      <div class="small">부스에 있는 <b>QR 코드를 휴대폰 카메라로</b> 찍으면 스티커를 받고 문제가 열려요.</div>
+    </div>
+  </div>
+
+  <div id="tab-progress" class="wrap hidden">
+    <div class="card">
+      <h3>나의 진행도</h3>
+      <div class="legend"><span class="l-none">미방문</span><span class="l-v">방문</span><span class="l-c">정답</span><span class="l-miss">아직 안 간 분야</span></div>
+      <div id="prog-list"></div>
+      <p class="small muted" style="margin:6px 0 0">동아리를 누르면 지도에서 위치를 보여줘요.</p>
+    </div>
+  </div>
+
+  <div id="tab-map" class="wrap hidden">
+    <div class="search">
+      <input id="map-search" placeholder="동아리 이름으로 검색" autocomplete="off">
+      <div id="map-results" class="search-list hidden"></div>
+    </div>
+    <div class="map-wrap">
+      <div class="floor-btns" id="floor-btns"></div>
+      <div class="floor-stage" id="floor-stage"></div>
+    </div>
+    <div id="map-unplaced" class="small muted" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<nav class="tabs hidden" id="nav">
+  <button data-tab="home" class="on"><span class="ic">🔥</span>내 포닉스</button>
+  <button data-tab="progress"><span class="ic">✅</span>진행도</button>
+  <button data-tab="map"><span class="ic">🗺️</span>지도</button>
+</nav>
+
+<!-- 문제 -->
+<section id="v-question" class="sheet hidden">
+  <div class="wrap">
+    <div class="row"><div class="grow"><div class="small muted" id="q-field"></div><h2 id="q-club" style="margin:0"></h2></div>
+      <button class="btn ghost sm" id="q-close">닫기</button></div>
+    <div id="q-visit" class="visit-ok" style="margin-top:12px"></div>
+    <div id="q-body"></div>
+  </div>
+</section>
+
+<div id="modal" class="modal-bg hidden"><div class="modal"><div class="big" id="m-icon"></div><h3 id="m-title"></h3><p class="muted" id="m-text"></p><div id="m-btns"></div></div></div>
+
+<script src="config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/api.js"></script>
+<script>
+(function () {
+  const { FIELDS, CLASS_COLORS, esc, toast, personalStats } = PX;
+  const $ = id => document.getElementById(id);
+  const SID_KEY = 'phonix_sid';
+  let S = null;              // student_state
+  let tab = 'home', floor = 1, focusId = null, lastFields = null;
+  let pendingCode = null;
+
+  if (API.DEMO) $('demo-flag').classList.remove('hidden');
+  for (let c = 1; c <= 15; c++) $('in-class').insertAdjacentHTML('beforeend', `<option value="${c}">${c}분반</option>`);
+
+  // QR 주소(?b=코드)로 들어오면 코드만 기억하고 주소창에서는 지운다
+  const params = new URLSearchParams(location.search);
+  if (params.get('b')) {
+    pendingCode = params.get('b');
+    history.replaceState(null, '', location.pathname);
+  }
+
+  function show(id) {
+    ['v-login', 'v-main'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+    $('nav').classList.toggle('hidden', id !== 'v-main');
+  }
+
+  // ---------- 포닉스 그림 ----------
+  function phoenixHTML(cls, level, gold, size) {
+    const color = CLASS_COLORS[(cls || 1) - 1];
+    const s = size || (110 + level * 9);
+    const img = PX.phoenixImg.complete && PX.phoenixImg.naturalWidth
+      ? `<img src="assets/phoenix.png" alt="포닉스">`
+      : `<div class="badge" style="background:${color};font-size:${s * 0.2}px">${cls ? cls + '반' : '?'}</div>`;
+    return `<div class="phx" style="width:${s}px;height:${s}px"><div class="aura ${gold ? 'gold' : ''}" style="background:radial-gradient(circle, ${color} 0%, transparent 70%);transform:scale(${1 + level * 0.03})"></div>${img}</div>`;
+  }
+
+  // ---------- 모달 ----------
+  function modal(icon, title, text, btns) {
+    $('m-icon').textContent = icon; $('m-title').textContent = title; $('m-text').textContent = text || '';
+    $('m-btns').innerHTML = '';
+    (btns || [{ label: '확인' }]).forEach(b => {
+      const el = document.createElement('button');
+      el.className = 'btn block ' + (b.cls || ''); el.style.marginTop = '8px'; el.textContent = b.label;
+      el.onclick = () => { $('modal').classList.add('hidden'); b.on && b.on(); };
+      $('m-btns').appendChild(el);
+    });
+    $('modal').classList.remove('hidden');
+  }
+  function netFail(retry) {
+    modal('📶', '전송하지 못했어요', '인터넷 연결이 불안정해요. 와이파이나 데이터를 확인하고 다시 보내 주세요.',
+      [{ label: '다시 보내기', on: retry }, { label: '닫기', cls: 'ghost' }]);
+  }
+
+  // ---------- 로그인 ----------
+  async function initLogin() {
+    show('v-login');
+    $('login-phx').innerHTML = phoenixHTML(null, 2, false, 120);
+    try {
+      const info = await API.rpc('public_info');
+      $('class-box').classList.toggle('hidden', !!info.roster);
+    } catch (e) { /* 연결이 안 돼도 입력은 받는다 */ }
+  }
+  $('btn-login').onclick = async () => {
+    const sid = $('in-sid').value.trim(), cls = $('in-class').value;
+    $('login-err').textContent = '';
+    if (!/^[0-9]{8,10}$/.test(sid)) { $('login-err').textContent = '학번은 숫자 8~10자리로 입력해 주세요.'; return; }
+    $('btn-login').disabled = true;
+    try {
+      const r = await API.rpc('student_login', { p_sid: sid, p_class: cls ? +cls : null });
+      if (!r.ok) {
+        $('login-err').textContent = { need_class: '분반을 선택해 주세요.', not_in_roster: '명단에 없는 학번이에요. 학번을 다시 확인하거나 운영진에게 문의해 주세요.', bad_sid: '학번은 숫자 8~10자리로 입력해 주세요.' }[r.error] || '로그인하지 못했어요.';
+        return;
+      }
+      localStorage.setItem(SID_KEY, sid);
+      if (r.existing) toast(`${r.class}분반 기록을 불러왔어요`, 'ok');
+      await enter();
+    } catch (e) {
+      $('login-err').textContent = '인터넷 연결을 확인하고 다시 눌러 주세요.';
+    } finally { $('btn-login').disabled = false; }
+  };
+  $('btn-switch').onclick = () => modal('👋', '다른 학번으로 접속할까요?', '지금 기록은 서버에 저장되어 있어서, 나중에 같은 학번을 입력하면 그대로 이어져요.',
+    [{ label: '다른 학번으로', on: () => { localStorage.removeItem(SID_KEY); S = null; initLogin(); } }, { label: '취소', cls: 'ghost' }]);
+
+  // ---------- 상태 불러오기 ----------
+  async function loadState(quiet) {
+    const sid = localStorage.getItem(SID_KEY);
+    if (!sid) return false;
+    try {
+      const r = await API.rpc('student_state', { p_sid: sid });
+      if (!r.ok) { localStorage.removeItem(SID_KEY); return false; }
+      S = r; render(); return true;
+    } catch (e) {
+      if (!quiet) toast('인터넷 연결이 불안정해요', 'err');
+      return !!S;
+    }
+  }
+  async function enter() {
+    await PX.loadPhoenix();
+    const ok = await loadState();
+    if (!ok) { initLogin(); return; }
+    show('v-main');
+    if (pendingCode) { const c = pendingCode; pendingCode = null; scan(c); }
+  }
+
+  // ---------- 그리기 ----------
+  function render() {
+    if (!S) return;
+    const P = personalStats(S.booths, S.visits);
+    $('hd-title').textContent = `${S.class}분반의 포닉스`;
+    $('hd-sid').textContent = `학번 ${S.sid}`;
+    const sb = $('status-banner');
+    sb.className = 'status-banner ' + (S.status === 'running' ? 'hidden' : S.status);
+    sb.textContent = S.status === 'ready' ? '아직 동탐 시작 전이에요. 시작하면 QR을 찍을 수 있어요.' : S.status === 'ended' ? '동탐이 끝났어요! 결투에서 우리 분반 포닉스를 응원해 주세요.' : '';
+
+    // 내 포닉스
+    $('home-phx').innerHTML = phoenixHTML(S.class, P.level, P.allDone);
+    $('home-lv').textContent = 'Lv.' + P.level + (P.level === 10 ? ' MAX' : '');
+    $('home-total').textContent = P.total;
+    const max = Math.max(6, ...FIELDS.map(f => P.fields[f] || 0));
+    $('home-fields').innerHTML = FIELDS.map(f => {
+      const v = P.fields[f] || 0, bump = lastFields && v > (lastFields[f] || 0);
+      return `<div class="field-row ${bump ? 'bump' : ''}"><div class="nm">${esc(f)}</div><div class="bar"><i style="width:${v / max * 100}%"></i></div><div class="ct">${v}</div></div>`;
+    }).join('');
+    lastFields = Object.assign({}, P.fields);
+    const fieldsList = P.allFields.length ? P.allFields : FIELDS;
+    $('home-chips').innerHTML = FIELDS.filter(f => fieldsList.includes(f)).map(f => `<span class="chip ${P.visitedFields.has(f) ? 'on' : ''}">${esc(f)}</span>`).join('');
+    $('home-gold').classList.toggle('hidden', !P.allDone);
+    const left = fieldsList.filter(f => !P.visitedFields.has(f));
+    $('home-left').textContent = P.allDone ? '' : `남은 분야 ${left.length}개: ${left.join(', ')}`;
+
+    // 분반 정보(운영진이 켠 경우)
+    const ci = S.class_info || {};
+    const hasScore = ci.score != null, hasProg = Array.isArray(ci.progress);
+    $('class-card').classList.toggle('hidden', !hasScore && !hasProg);
+    $('class-score').innerHTML = hasScore ? `<div class="row" style="margin-bottom:8px"><div class="grow">우리 분반 점수 <span class="small muted">(24명 기준)</span></div><b style="font-size:20px">${ci.score}</b></div>` : '';
+    $('class-progress').innerHTML = hasProg ? `<div class="small muted" style="margin:6px 0">분반별 전 분야 달성률</div>` + ci.progress.map(p =>
+      `<div class="field-row" style="grid-template-columns:54px 1fr 44px;${p.class === S.class ? 'font-weight:800' : ''}"><div class="nm">${p.class}분반</div><div class="bar"><i style="width:${p.rate * 100}%;background:${CLASS_COLORS[p.class - 1]}"></i></div><div class="ct">${Math.round(p.rate * 100)}%</div></div>`).join('') : '';
+
+    renderProgress(P); renderMap();
+  }
+
+  function stateOf(id) {
+    const v = S.visits.find(x => x.booth_id === id);
+    return !v ? '' : v.correct ? 'c' : 'v';
+  }
+  function renderProgress(P) {
+    const fields = FIELDS.concat([...new Set(S.booths.map(b => b.field))].filter(f => !FIELDS.includes(f)));
+    $('prog-list').innerHTML = fields.map(f => {
+      const bs = S.booths.filter(b => b.field === f); if (!bs.length) return '';
+      return `<div class="prow"><div class="pfield ${P.visitedFields.has(f) ? '' : 'miss'}">${esc(f)}</div><div class="pclubs">` +
+        bs.map(b => `<button class="pclub ${stateOf(b.id)}" data-id="${b.id}">${esc(b.name)}</button>`).join('') + '</div></div>';
+    }).join('') || '<p class="muted">아직 등록된 동아리가 없어요.</p>';
+    $('prog-list').querySelectorAll('.pclub').forEach(el => el.onclick = () => focusBooth(+el.dataset.id));
+  }
+
+  // ---------- 지도 ----------
+  const floorImg = {};
+  function renderMap() {
+    if (!S) return;
+    $('floor-btns').innerHTML = [1, 2, 3, 4].map(n => `<button data-f="${n}" class="${n === floor ? 'on' : ''}">${n}F</button>`).join('');
+    $('floor-btns').querySelectorAll('button').forEach(b => b.onclick = () => { floor = +b.dataset.f; focusId = null; renderMap(); });
+    const showProg = (PX.CFG.MAP_SHOW_PROGRESS !== false);
+    const markers = S.booths.filter(b => b.floor === floor && b.x != null).map(b =>
+      `<div class="mk ${showProg ? stateOf(b.id) : ''} ${b.id === focusId ? 'focus' : ''}" style="left:${b.x}%;top:${b.y}%" data-id="${b.id}">${esc(b.name)}</div>`).join('');
+    const ok = floorImg[floor];
+    const bg = ok === false
+      ? `<div class="floor-ph">${floor}층 평면도 준비 중이에요</div>`
+      : `<img src="assets/floor${floor}.png" alt="${floor}층 지도">`;
+    $('floor-stage').innerHTML = bg + markers + `<div class="floor-label">${floor}층</div>`;
+    const img = $('floor-stage').querySelector('img');
+    if (img) img.addEventListener('error', () => { floorImg[floor] = false; renderMap(); }, { once: true });
+    const unplaced = S.booths.filter(b => b.x == null);
+    $('map-unplaced').textContent = unplaced.length ? `위치 미정: ${unplaced.map(b => b.name).join(', ')}` : '';
+  }
+  function focusBooth(id) {
+    const b = S.booths.find(x => x.id === id); if (!b) return;
+    if (b.floor) floor = b.floor;
+    focusId = id; setTab('map'); renderMap();
+    if (b.x == null) toast(`${b.name}의 위치는 아직 정해지지 않았어요`);
+    else setTimeout(() => { const m = document.querySelector('.mk.focus'); m && m.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50);
+  }
+  $('map-search').addEventListener('input', () => {
+    const q = $('map-search').value.trim();
+    const box = $('map-results');
+    if (!q || !S) { box.classList.add('hidden'); return; }
+    const hits = S.booths.filter(b => b.name.includes(q)).slice(0, 8);
+    box.innerHTML = hits.length ? hits.map(b => `<button data-id="${b.id}">${esc(b.name)} <span class="small muted">· ${esc(b.field)} · ${b.floor ? b.floor + '층' : '위치 미정'}</span></button>`).join('') : '<div class="small muted" style="padding:10px">검색 결과가 없어요</div>';
+    box.classList.remove('hidden');
+    box.querySelectorAll('button').forEach(el => el.onclick = () => { box.classList.add('hidden'); $('map-search').value = ''; $('map-search').blur(); focusBooth(+el.dataset.id); });
+  });
+
+  // ---------- 탭 ----------
+  function setTab(t) {
+    tab = t;
+    ['home', 'progress', 'map'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { if (b.dataset.tab !== 'map') focusId = null; setTab(b.dataset.tab); renderMap(); });
+
+  // ---------- QR 스캔 → 문제 ----------
+  async function scan(code) {
+    const sid = localStorage.getItem(SID_KEY);
+    let r;
+    try { r = await API.rpc('scan_booth', { p_sid: sid, p_code: code }); }
+    catch (e) { netFail(() => scan(code)); return; }
+    if (!r.ok) {
+      if (r.error === 'no_student') { localStorage.removeItem(SID_KEY); pendingCode = code; initLogin(); return; }
+      const msg = { no_booth: ['🤔', '알 수 없는 QR이에요', '동탐 부스에 있는 QR이 맞는지 확인해 주세요.'],
+        not_started: ['⏳', '아직 동탐 시작 전이에요', '시작 안내가 나오면 다시 찍어 주세요.'],
+        ended: ['🏁', '동탐이 끝났어요', '이제 결투를 기다려 주세요!'] }[r.error] || ['⚠️', '문제가 생겼어요', ''];
+      modal(...msg); return;
+    }
+    if (r.result === 'done') {
+      modal('✅', '이미 방문한 부스예요', `${r.name}의 문제는 이미 풀었어요. 다른 분야 동아리도 가 볼까요?`, [{ label: '진행도 보기', on: () => setTab('progress') }, { label: '닫기', cls: 'ghost' }]);
+      await loadState(true); return;
+    }
+    await loadState(true);
+    if (!r.question) {
+      modal('🎉', `방문 확인! ${r.field} +1`, `${r.name}에 방문했어요.`); return;
+    }
+    openQuestion(code, r);
+  }
+
+  function openQuestion(code, r) {
+    $('q-field').textContent = r.field;
+    $('q-club').textContent = r.name;
+    $('q-visit').textContent = r.result === 'new' ? `방문 확인! ${r.field} +1` : '아직 제출하지 않은 문제예요';
+    let sel = null, done = false;
+    const body = $('q-body');
+    body.innerHTML = `<div class="qtext">${esc(r.question)}</div>` +
+      (r.choices || []).map((c, i) => `<button class="choice" data-i="${i + 1}"><span class="no">${i + 1}</span><span>${esc(c)}</span></button>`).join('') +
+      `<button class="btn block" id="q-submit" disabled>제출하기</button><p class="small muted center">제출은 한 번만 할 수 있어요. 맞히면 스티커 1장을 더 받아요.</p>`;
+    body.querySelectorAll('.choice').forEach(el => el.onclick = () => {
+      if (done) return;
+      sel = +el.dataset.i;
+      body.querySelectorAll('.choice').forEach(x => x.classList.toggle('sel', x === el));
+      $('q-submit').disabled = false;
+    });
+    const submit = async () => {
+      $('q-submit').disabled = true;
+      let a;
+      try { a = await API.rpc('submit_answer', { p_sid: localStorage.getItem(SID_KEY), p_code: code, p_choice: sel }); }
+      catch (e) { $('q-submit').disabled = false; netFail(submit); return; }
+      if (!a.ok) {
+        const t = { already: '이미 제출한 문제예요.', ended: '동탐이 끝나서 제출할 수 없어요.', not_started: '아직 동탐 시작 전이에요.' }[a.error] || '제출하지 못했어요.';
+        modal('⚠️', t, '', [{ label: '확인', on: closeQuestion }]); return;
+      }
+      done = true;
+      body.querySelectorAll('.choice').forEach(x => {
+        const i = +x.dataset.i; x.classList.remove('sel');
+        if (i === a.answer) x.classList.add('ans'); else if (i === sel) x.classList.add('wrong');
+      });
+      $('q-submit').outerHTML = `<div class="result ${a.correct ? 'ok' : 'no'}">${a.correct ? `정답! ${esc(a.field)} 스티커 +1 (총 2장)` : `아쉬워요! 정답은 ${a.answer}번이에요<br><span class="small">방문 스티커 1장은 받았어요</span>`}</div>` +
+        `<button class="btn block" id="q-home">내 포닉스 보기</button>`;
+      $('q-home').onclick = closeQuestion;
+      loadState(true);
+    };
+    $('q-submit').onclick = submit;
+    $('q-close').onclick = () => {
+      if (done) { closeQuestion(); return; }
+      modal('🔒', '문제를 닫을까요?', '닫으면 이 부스 QR을 다시 찍어야 문제를 볼 수 있어요. 방문 스티커는 이미 받았어요.',
+        [{ label: '닫기', on: closeQuestion }, { label: '계속 풀기', cls: 'ghost' }]);
+    };
+    $('v-question').classList.remove('hidden');
+    $('v-question').scrollTop = 0;
+  }
+  function closeQuestion() {
+    $('v-question').classList.add('hidden');
+    $('q-body').innerHTML = '';
+    setTab('home'); render();
+  }
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S && $('v-question').classList.contains('hidden')) loadState(true); });
+  setInterval(() => { if (S && !document.hidden && $('v-question').classList.contains('hidden')) loadState(true); }, 60000);
+
+  // 시작
+  if (localStorage.getItem(SID_KEY)) enter(); else initLogin();
+})();
+</script>
+</body>
+</html>

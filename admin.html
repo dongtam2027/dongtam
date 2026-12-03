@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포닉스 강화하기 · 헤드쿼터</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { font-size: 14px; }
+  .app { max-width: 1280px; margin: 0 auto; padding: 16px 20px 60px; }
+  .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .topbar h1 { font-size: 20px; margin: 0; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 2px solid var(--line); }
+  .tabs button { border: 0; background: none; font: inherit; font-weight: 700; color: var(--ink-2); padding: 10px 14px; border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; }
+  .tabs button.on { color: var(--ink); border-color: var(--brand); }
+  .grid { display: grid; gap: 12px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 900px) { .g4 { grid-template-columns: 1fr 1fr; } .g2 { grid-template-columns: 1fr; } }
+  .metric .k { color: var(--ink-2); font-weight: 700; font-size: 13px; }
+  .metric .v { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .metric .s { color: var(--ink-2); font-size: 12px; }
+  .scroll { overflow: auto; max-height: 460px; }
+  .status-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .status-box .chip { font-size: 15px; padding: 6px 14px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: 0; margin-right: 4px; }
+  .sec-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .sec-title h3 { margin: 0; }
+  .file-drop { border: 2px dashed var(--line); border-radius: 12px; padding: 14px; background: #fff; }
+  .err-row td { background: #FBE9E6; }
+  .toggle { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
+  .toggle input { width: 20px; height: 20px; }
+  /* 지도 배치 */
+  .map-layout { display: grid; grid-template-columns: 280px 1fr; gap: 12px; }
+  .booth-pick { max-height: 600px; overflow: auto; }
+  .booth-pick button { display: block; width: 100%; text-align: left; border: 1.5px solid var(--line); background: #fff; border-radius: 9px; padding: 7px 10px; margin-bottom: 5px; font: inherit; cursor: pointer; }
+  .booth-pick button.sel { border-color: var(--brand); background: #FFF1DE; }
+  .booth-pick button .pos { float: right; font-size: 12px; color: var(--ink-2); }
+  .booth-pick button.unplaced .pos { color: var(--red); font-weight: 700; }
+  .stage { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: crosshair; user-select: none; }
+  .stage img { display: block; width: 100%; pointer-events: none; }
+  .stage .ph { aspect-ratio: 4 / 3; display: grid; place-items: center; color: var(--ink-2); text-align: center; padding: 20px;
+    background-image: linear-gradient(#F3E6D2 1px, transparent 1px), linear-gradient(90deg, #F3E6D2 1px, transparent 1px); background-size: 24px 24px; }
+  .stage .mk { position: absolute; transform: translate(-50%, -50%); background: #fff; border: 2px solid var(--ink-2); border-radius: 7px; padding: 1px 6px; font-size: 11px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+  .stage .mk.sel { border-color: var(--brand); background: #FFF1DE; outline: 3px solid var(--brand); }
+  /* QR */
+  .qr-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .qr-page { background: #fff; border: 1px solid var(--line); border-radius: 10px; aspect-ratio: 210 / 297; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8%; text-align: center; }
+  .qr-page .nm { font-weight: 800; font-size: 20px; color: #222; margin-bottom: 8%; word-break: keep-all; }
+  .qr-page .qr { width: 86%; }
+  .qr-page .qr svg { width: 100%; height: auto; display: block; }
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+    body { background: #fff; }
+    body > *:not(#print-area) { display: none !important; }
+    #print-area { display: block !important; }
+    #print-area .qr-page { width: 210mm; height: 297mm; border: 0; border-radius: 0; page-break-after: always; break-after: page; padding: 25mm; }
+    #print-area .qr-page .nm { font-size: 44pt; margin-bottom: 20mm; }
+    #print-area .qr-page .qr { width: 150mm; }
+  }
+  #print-area { display: none; }
+  .map-tbl td, .map-tbl th { font-size: 15px; padding: 9px 12px; }
+</style>
+</head>
+<body>
+<div id="demo-flag" class="demo-flag hidden">데모 모드 · config.js에 서버 주소가 없어서 이 브라우저에만 저장돼요</div>
+
+<!-- 로그인 -->
+<div id="v-login" class="app hidden" style="max-width:420px;padding-top:60px">
+  <div class="card">
+    <h2>헤드쿼터 로그인</h2>
+    <p class="muted small">운영진 공용 계정으로 로그인해 주세요.</p>
+    <label class="lbl">이메일</label><input id="in-email" type="email" autocomplete="username">
+    <label class="lbl">비밀번호</label><input id="in-pw" type="password" autocomplete="current-password">
+    <div id="login-err" class="small" style="color:var(--red);margin-top:8px"></div>
+    <button class="btn block" id="btn-login" style="margin-top:14px">로그인</button>
+  </div>
+</div>
+
+<div id="v-app" class="app hidden">
+  <div class="topbar">
+    <h1>포닉스 강화하기 · 헤드쿼터</h1>
+    <div class="grow"></div>
+    <a class="btn dark sm" href="battle.html" target="_blank">결투 화면 열기 ↗</a>
+    <button class="btn ghost sm" id="btn-logout">로그아웃</button>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-t="dash" class="on">현황</button>
+    <button data-t="student">학생 관리</button>
+    <button data-t="data">동아리·문제·학번</button>
+    <button data-t="map">지도 배치</button>
+    <button data-t="qr">QR 출력</button>
+    <button data-t="settings">설정</button>
+  </div>
+
+  <!-- 현황 -->
+  <section id="t-dash">
+    <div class="card status-box">
+      <b>동탐 상태</b><span class="chip" id="st-chip">-</span>
+      <button class="btn green sm hidden" id="btn-start">동탐 시작</button>
+      <button class="btn red sm hidden" id="btn-end">동탐 종료(점수 잠금)</button>
+      <button class="btn ghost sm hidden" id="btn-resume">다시 열기</button>
+      <div class="grow"></div>
+      <span class="small muted" id="st-updated"></span>
+      <button class="btn ghost sm" id="btn-refresh">새로고침</button>
+    </div>
+    <div class="grid g4" style="margin-top:12px">
+      <div class="card metric"><div class="k">참여 새내기</div><div class="v" id="m-part">0</div><div class="s" id="m-part-s"></div></div>
+      <div class="card metric"><div class="k">모인 스티커</div><div class="v" id="m-stk">0</div><div class="s" id="m-stk-s"></div></div>
+      <div class="card metric"><div class="k">전 분야 달성</div><div class="v" id="m-all">0</div><div class="s" id="m-all-s"></div></div>
+      <div class="card metric"><div class="k">현재 1위 분반</div><div class="v" id="m-top">-</div><div class="s" id="m-top-s"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="sec-title"><h3>분반별 집계</h3><span class="small muted">분야 값은 24명 기준 환산 스티커</span><div class="grow"></div>
+        <button class="btn ghost sm" id="ex-class">CSV 내보내기</button></div>
+      <div class="scroll"><table class="tbl" id="tbl-class"></table></div>
+    </div>
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card"><div class="sec-title"><h3>부스별 누적 방문</h3><div class="grow"></div><button class="btn ghost sm" id="ex-booth">CSV 내보내기</button></div>
+        <div class="scroll"><table class="tbl" id="tbl-booth"></table></div></div>
+      <div class="card"><div class="sec-title"><h3>개인 스티커 TOP 10</h3><div class="grow"></div><button class="btn ghost sm" id="ex-stu">새내기 전체 CSV</button></div>
+        <table class="tbl" id="tbl-top"></table></div>
+    </div>
+  </section>
+
+  <!-- 학생 관리 -->
+  <section id="t-student" class="hidden">
+    <div class="card">
+      <div class="row"><input id="s-sid" placeholder="학번" inputmode="numeric" style="max-width:240px"><button class="btn sm" id="s-find">조회</button></div>
+      <div id="s-result" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <!-- 데이터 -->
+  <section id="t-data" class="hidden">
+    <div class="card">
+      <div class="sec-title"><h3>동아리·문제 불러오기</h3><div class="grow"></div><button class="btn ghost sm" id="tpl-booth">양식 내려받기</button></div>
+      <p class="small muted">열 순서: 동아리명 / 분야 / 문제 / 보기1 / 보기2 / 보기3 / 보기4 / 정답 번호. 엑셀은 <b>CSV UTF-8</b>로 저장해서 올려 주세요.
+        같은 동아리명은 내용만 바뀌고 QR은 그대로예요. 분야는 ${FIELDS}</p>
+      <div class="file-drop"><input type="file" id="f-booth" accept=".csv,text/csv"></div>
+      <div id="booth-preview" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="sec-title"><h3>등록된 동아리</h3><span class="small muted" id="booth-count"></span></div>
+      <div class="scroll"><table class="tbl" id="tbl-booths"></table></div>
+    </div>
+    <div class="card">
+      <div class="sec-title"><h3>새내기 학번 리스트</h3><span class="chip" id="roster-count">-</span><div class="grow"></div><button class="btn ghost sm" id="tpl-roster">양식 내려받기</button></div>
+      <p class="small muted">열 순서: 학번 / 분반. 리스트가 있으면 새내기는 학번만 입력하고 분반은 자동으로 정해져요. 리스트에 없는 학번은 접속할 수 없어요.</p>
+      <div class="file-drop"><input type="file" id="f-roster" accept=".csv,text/csv"></div>
+      <label class="toggle"><input type="checkbox" id="roster-replace" checked> 기존 리스트를 지우고 새로 넣기</label>
+      <div id="roster-preview"></div>
+    </div>
+  </section>
+
+  <!-- 지도 배치 -->
+  <section id="t-map" class="hidden">
+    <div class="card">
+      <p class="small muted" style="margin-top:0">왼쪽에서 동아리를 고르고 지도에서 위치를 누르면 저장돼요. 평면도는 <code>assets/floor1.png</code>~<code>floor4.png</code>로 넣어 주세요.</p>
+      <div class="map-layout">
+        <div>
+          <div class="row" style="margin-bottom:8px" id="mp-floors"></div>
+          <div class="booth-pick" id="mp-list"></div>
+        </div>
+        <div>
+          <div class="stage" id="mp-stage"></div>
+          <div class="row" style="margin-top:8px"><span class="small muted grow" id="mp-sel"></span><button class="btn ghost sm" id="mp-clear">선택한 동아리 위치 지우기</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QR -->
+  <section id="t-qr" class="hidden">
+    <div class="card">
+      <label class="lbl" style="margin-top:0">새내기 화면 주소</label>
+      <div class="row"><input id="qr-base"><button class="btn sm" id="qr-print">전체 인쇄(A4)</button></div>
+      <p class="small muted">QR에는 <b>이 주소 + 부스 코드</b>가 들어가요. GitHub Pages 주소가 확정된 뒤 인쇄하세요. 인쇄 창에서 "배경 그래픽"은 꺼도 돼요.</p>
+    </div>
+    <div class="qr-pages" id="qr-pages" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="t-settings" class="hidden">
+    <div class="grid g2">
+      <div class="card">
+        <h3>새내기 화면 공개 범위</h3>
+        <label class="toggle"><input type="checkbox" id="set-prog"> 분반별 전 분야 달성률 보여주기</label>
+        <label class="toggle"><input type="checkbox" id="set-score"> 자기 분반 점수(24명 기준) 보여주기</label>
+        <p class="small muted">개인 점수는 항상 보여요. 바꾸면 새내기 화면에 1분 안에 반영돼요.</p>
+      </div>
+      <div class="card">
+        <h3>분야 → 능력치 추첨</h3>
+        <div id="map-view"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn sm" id="btn-draw">추첨하기</button>
+          <button class="btn ghost sm" id="btn-undraw">추첨 취소</button>
+        </div>
+        <p class="small muted">결투 화면에서도 추첨할 수 있어요. 추첨 결과는 결투 전까지 새내기에게 보이지 않아요.</p>
+      </div>
+      <div class="card">
+        <h3>초기화</h3>
+        <p class="small muted" style="margin-top:0">되돌릴 수 없어요. 동아리·문제·지도 위치는 지워지지 않아요.</p>
+        <div class="row wrap">
+          <button class="btn red sm" id="rs-records">모든 기록·학번 삭제</button>
+          <button class="btn ghost sm" id="rs-roster">학번 리스트 삭제</button>
+        </div>
+        <p class="small muted">리허설이 끝난 뒤, 그리고 행사 후 결과를 CSV로 받은 다음 "모든 기록·학번 삭제"를 눌러 주세요.</p>
+      </div>
+      <div class="card hidden" id="demo-card">
+        <h3>데모 도구</h3>
+        <div class="row wrap">
+          <button class="btn sm" id="demo-fill">가짜 새내기 약 360명 채우기</button>
+          <button class="btn ghost sm" id="demo-reset">데모 처음으로</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="print-area"></div>
+
+<script src="config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/api.js"></script>
+<script src="js/qrcode.js"></script>
+<script>
+(function () {
+  const { FIELDS, STATS, STAT_LABEL, CLASS_COLORS, esc, toast, classStats, parseCSV, toCSV, downloadText, maskSid, pct } = PX;
+  const $ = id => document.getElementById(id);
+  let OV = null, BOOTHS = [], tab = 'dash', pollTimer = null;
+  let mpFloor = 1, mpSel = null;
+
+  if (API.DEMO) { $('demo-flag').classList.remove('hidden'); $('demo-card').classList.remove('hidden'); }
+  document.querySelector('#t-data p.small').innerHTML = document.querySelector('#t-data p.small').innerHTML.replace('${FIELDS}', FIELDS.join(', ') + ' 중 하나로 적어 주세요.');
+
+  async function call(name, args) {
+    try { return await API.admin(name, args); }
+    catch (e) {
+      if (e instanceof API.AuthError) { toast('다시 로그인해 주세요', 'err'); API.Auth.logout(); showLogin(); }
+      else if (e instanceof API.NetError) toast('인터넷 연결을 확인해 주세요', 'err');
+      else toast('오류: ' + e.message, 'err');
+      throw e;
+    }
+  }
+
+  // ---------- 로그인 ----------
+  function showLogin() { $('v-login').classList.remove('hidden'); $('v-app').classList.add('hidden'); stopPoll(); }
+  async function showApp() {
+    $('v-login').classList.add('hidden'); $('v-app').classList.remove('hidden');
+    $('qr-base').value = location.href.replace(/[^/]*([?#].*)?$/, '') + 'index.html';
+    setTab('dash');
+  }
+  $('btn-login').onclick = async () => {
+    $('login-err').textContent = '';
+    try { await API.Auth.login($('in-email').value.trim(), $('in-pw').value); showApp(); }
+    catch (e) { $('login-err').textContent = e instanceof API.NetError ? '인터넷 연결을 확인해 주세요.' : '이메일 또는 비밀번호가 맞지 않아요.'; }
+  };
+  $('in-pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-login').click(); });
+  $('btn-logout').onclick = () => { API.Auth.logout(); showLogin(); };
+
+  // ---------- 탭 ----------
+  function setTab(t) {
+    tab = t;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    ['dash', 'student', 'data', 'map', 'qr', 'settings'].forEach(x => $('t-' + x).classList.toggle('hidden', x !== t));
+    stopPoll();
+    if (t === 'dash') { loadOverview(); pollTimer = setInterval(() => { if (!document.hidden) loadOverview(true); }, 5000); }
+    if (t === 'data') loadBooths().then(renderBooths);
+    if (t === 'map') loadBooths().then(renderMapTab);
+    if (t === 'qr') loadBooths().then(renderQR);
+    if (t === 'settings') loadOverview().then(renderSettings);
+  }
+  function stopPoll() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+
+  // ---------- 현황 ----------
+  async function loadOverview(quiet) {
+    try { OV = await call('admin_overview'); } catch (e) { return; }
+    if (tab === 'dash') renderDash();
+    return OV;
+  }
+  $('btn-refresh').onclick = () => loadOverview();
+
+  function renderDash() {
+    const s = OV.settings, c = OV.counts;
+    const chip = $('st-chip');
+    chip.textContent = { ready: '시작 전', running: '진행 중', ended: '종료(점수 잠김)' }[s.status];
+    chip.className = 'chip ' + { ready: '', running: 'run', ended: 'end' }[s.status];
+    $('btn-start').classList.toggle('hidden', s.status !== 'ready');
+    $('btn-end').classList.toggle('hidden', s.status !== 'running');
+    $('btn-resume').classList.toggle('hidden', s.status !== 'ended');
+    $('st-updated').textContent = '갱신 ' + new Date().toLocaleTimeString('ko-KR') + ' · 5초마다 자동';
+
+    const cs = OV.classes.map(r => classStats(r, s.stat_map));
+    const ach = cs.reduce((a, x) => a + x.achievers, 0);
+    $('m-part').textContent = c.participants;
+    $('m-part-s').textContent = `접속 ${c.students}명` + (c.roster ? ` · 명단 ${c.roster}명` : '');
+    $('m-stk').textContent = c.stickers;
+    $('m-stk-s').textContent = `방문 ${c.visits}회 · 부스 ${c.booths}곳`;
+    $('m-all').textContent = ach;
+    $('m-all-s').textContent = c.participants ? `참여자의 ${pct(ach / c.participants)}` : '';
+    const ranked = cs.filter(x => x.participants).sort((a, b) => (s.stat_map ? b.power - a.power : b.score - a.score));
+    $('m-top').textContent = ranked[0] ? ranked[0].cls + '분반' : '-';
+    $('m-top-s').textContent = ranked[0] ? (s.stat_map ? `전투력 ${ranked[0].power.toFixed(0)}` : `점수 ${ranked[0].score.toFixed(1)} (능력치 추첨 전)`) : '';
+
+    const head = `<tr><th>분반</th><th class="num">인원</th>${FIELDS.map(f => `<th class="num">${f}${s.stat_map ? `<br><span class="muted">${STAT_LABEL[s.stat_map[f]] || ''}</span>` : ''}</th>`).join('')}<th class="num">전 분야 달성</th><th class="num">점수</th><th class="num">공격 보너스</th><th class="num">전투력</th></tr>`;
+    $('tbl-class').innerHTML = head + cs.map(x => `<tr><td><span class="dot" style="background:${CLASS_COLORS[x.cls - 1]}"></span><b>${x.cls}분반</b></td><td class="num">${x.participants}</td>` +
+      FIELDS.map(f => `<td class="num">${x.norm[f].toFixed(1)}</td>`).join('') +
+      `<td class="num">${x.achievers}명 (${pct(x.rate)})</td><td class="num">${x.score.toFixed(1)}</td><td class="num">+${pct(x.bonus - 1)}</td><td class="num">${x.ready ? '<b>' + x.power.toFixed(0) + '</b>' : '<span class="muted">추첨 전</span>'}</td></tr>`).join('');
+
+    const bs = OV.booths.slice().sort((a, b) => b.visits - a.visits);
+    $('tbl-booth').innerHTML = `<tr><th>#</th><th>동아리</th><th>분야</th><th class="num">방문</th><th class="num">정답률</th></tr>` +
+      bs.map((b, i) => `<tr><td>${i + 1}</td><td>${esc(b.name)}</td><td>${esc(b.field)}</td><td class="num"><b>${b.visits}</b></td><td class="num">${b.visits ? pct(b.correct / b.visits) : '-'}</td></tr>`).join('');
+    $('tbl-top').innerHTML = `<tr><th>순위</th><th>학번</th><th>분반</th><th class="num">스티커</th><th class="num">분야</th></tr>` +
+      OV.top.map((t, i) => `<tr><td>${i + 1}</td><td>${maskSid(t.sid)}</td><td>${t.class}분반</td><td class="num"><b>${t.total}</b></td><td class="num">${t.nfield}</td></tr>`).join('');
+  }
+  $('btn-start').onclick = async () => { await call('admin_set_status', { p_status: 'running' }); toast('동탐을 시작했어요', 'ok'); loadOverview(); };
+  $('btn-end').onclick = async () => {
+    if (!confirm('동탐을 종료할까요? 새내기들이 더 이상 QR을 찍거나 답을 낼 수 없고, 점수가 잠겨요.')) return;
+    await call('admin_set_status', { p_status: 'ended' }); toast('종료했어요. 점수가 잠겼어요', 'ok'); loadOverview();
+  };
+  $('btn-resume').onclick = async () => {
+    if (!confirm('동탐을 다시 열까요? 새내기들이 다시 QR을 찍을 수 있어요.')) return;
+    await call('admin_set_status', { p_status: 'running' }); loadOverview();
+  };
+  const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  $('ex-class').onclick = () => {
+    const sm = OV.settings.stat_map;
+    const rows = [['분반', '참여 인원', ...FIELDS.map(f => f + '(환산)'), '전 분야 달성 인원', '달성률', '점수(24명 기준)', ...(sm ? ['공격력', '공격속도', '치명타 확률', '치명타 피해', '체력', '방어력', '전투력'] : [])]];
+    OV.classes.map(r => classStats(r, sm)).forEach(x => rows.push([x.cls, x.participants, ...FIELDS.map(f => x.norm[f].toFixed(2)), x.achievers, x.rate.toFixed(3), x.score.toFixed(2),
+      ...(sm ? [x.atk.toFixed(1), x.spd.toFixed(2), x.crit.toFixed(3), x.cdmg.toFixed(2), x.hp.toFixed(0), x.def.toFixed(1), x.power.toFixed(0)] : [])]));
+    downloadText(`분반집계_${stamp()}.csv`, toCSV(rows));
+  };
+  $('ex-booth').onclick = () => {
+    downloadText(`부스방문_${stamp()}.csv`, toCSV([['동아리', '분야', '방문 수', '정답 수'], ...OV.booths.map(b => [b.name, b.field, b.visits, b.correct])]));
+  };
+  $('ex-stu').onclick = async () => {
+    const list = await call('admin_export_students');
+    downloadText(`새내기_${stamp()}.csv`, toCSV([['학번', '분반', ...FIELDS, '합계'], ...list.map(s => [s.sid, s.cls, ...FIELDS.map(f => s.fields[f] || 0), FIELDS.reduce((a, f) => a + (s.fields[f] || 0), 0)])]));
+  };
+
+  // ---------- 학생 관리 ----------
+  async function findStudent() {
+    const sid = $('s-sid').value.trim(); if (!sid) return;
+    const [st, booths] = await Promise.all([call('admin_student', { p_sid: sid }), loadBooths()]);
+    const box = $('s-result');
+    if (!st.ok) { box.innerHTML = '<p class="muted">접속 기록이 없는 학번이에요.</p>'; return; }
+    const vmap = Object.fromEntries(st.visits.map(v => [v.booth_id, v]));
+    const stateOf = id => { const v = vmap[id]; return !v ? 'none' : v.correct ? 'correct' : v.answered ? 'visited' : 'pending'; };
+    box.innerHTML = `<div class="row wrap" style="margin-bottom:10px"><b style="font-size:17px">${esc(sid)}</b>
+      <select id="s-class" style="width:auto">${Array.from({ length: 15 }, (_, i) => `<option value="${i + 1}" ${st.class === i + 1 ? 'selected' : ''}>${i + 1}분반</option>`).join('')}</select>
+      <div class="grow"></div><button class="btn red sm" id="s-del">이 학번 삭제</button></div>
+      <table class="tbl"><tr><th>분야</th><th>동아리</th><th>기록</th></tr>` +
+      booths.map(b => `<tr><td>${esc(b.field)}</td><td>${esc(b.name)}</td><td><select data-id="${b.id}" style="width:auto;padding:5px 8px">
+        <option value="none">미방문</option><option value="visited">방문(오답)</option><option value="correct">정답</option>
+        ${stateOf(b.id) === 'pending' ? '<option value="pending" selected disabled>방문(미제출)</option>' : ''}</select></td></tr>`).join('') + '</table>';
+    box.querySelectorAll('select[data-id]').forEach(sel => {
+      const cur = stateOf(+sel.dataset.id); if (cur !== 'pending') sel.value = cur;
+      sel.onchange = async () => { await call('admin_set_visit', { p_sid: sid, p_booth_id: +sel.dataset.id, p_state: sel.value }); toast('수정했어요', 'ok'); };
+    });
+    $('s-class').onchange = async () => { await call('admin_set_student_class', { p_sid: sid, p_class: +$('s-class').value }); toast('분반을 바꿨어요', 'ok'); };
+    $('s-del').onclick = async () => { if (!confirm(sid + ' 학번의 모든 기록을 삭제할까요?')) return; await call('admin_delete_student', { p_sid: sid }); box.innerHTML = '<p class="muted">삭제했어요.</p>'; };
+  }
+  $('s-find').onclick = findStudent;
+  $('s-sid').addEventListener('keydown', e => { if (e.key === 'Enter') findStudent(); });
+
+  // ---------- 동아리·문제·학번 ----------
+  async function loadBooths() { BOOTHS = await call('admin_list_booths'); return BOOTHS; }
+  function renderBooths() {
+    $('booth-count').textContent = `${BOOTHS.length}곳`;
+    $('tbl-booths').innerHTML = `<tr><th>분야</th><th>동아리</th><th>문제</th><th class="num">정답</th><th>위치</th><th>QR 코드</th><th></th></tr>` +
+      BOOTHS.map(b => `<tr><td>${esc(b.field)}</td><td><b>${esc(b.name)}</b></td><td style="white-space:normal;max-width:380px">${b.question ? esc(b.question) : '<span class="muted">문제 없음</span>'}</td><td class="num">${b.answer || '-'}</td><td>${b.floor ? b.floor + '층' : '<span class="muted">미정</span>'}</td><td><code>${esc(b.code)}</code></td><td><button class="btn ghost sm" data-del="${b.id}">삭제</button></td></tr>`).join('');
+    $('tbl-booths').querySelectorAll('[data-del]').forEach(el => el.onclick = async () => {
+      const b = BOOTHS.find(x => x.id === +el.dataset.del);
+      if (!confirm(`${b.name}을(를) 삭제할까요? 이 부스의 방문 기록도 함께 지워지고, 인쇄한 QR은 더 이상 쓸 수 없어요.`)) return;
+      await call('admin_delete_booth', { p_id: b.id }); await loadBooths(); renderBooths();
+    });
+    call('admin_overview').then(o => { $('roster-count').textContent = `현재 ${o.counts.roster}명`; });
+  }
+  $('tpl-booth').onclick = () => downloadText('동아리문제_양식.csv', toCSV([['동아리명', '분야', '문제', '보기1', '보기2', '보기3', '보기4', '정답 번호'],
+    ['예시 동아리', '체육', '예시 문제는 무엇일까요?', '보기 A', '보기 B', '보기 C', '보기 D', '2']]));
+  $('tpl-roster').onclick = () => downloadText('학번리스트_양식.csv', toCSV([['학번', '분반'], ['20270001', '1']]));
+
+  $('f-booth').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const rows = parseCSV(await file.text());
+    e.target.value = '';   // 같은 파일을 고쳐서 다시 올려도 반응하도록
+    if (rows.length && /동아리|이름|name/i.test(rows[0][0])) rows.shift();
+    const parsed = rows.map(r => {
+      const [name, field, question, c1, c2, c3, c4, ans] = r;
+      const errs = [];
+      if (!name) errs.push('동아리명 없음');
+      if (!FIELDS.includes(field)) errs.push('분야 확인');
+      const hasQ = !!question;
+      const choices = [c1, c2, c3, c4].map(x => x || '');
+      const answer = ans ? parseInt(ans, 10) : null;
+      if (hasQ && choices.some(x => !x)) errs.push('보기 4개 필요');
+      if (hasQ && !(answer >= 1 && answer <= 4)) errs.push('정답 번호 1~4');
+      return { name, field, question: question || '', choices: hasQ ? choices : null, answer: hasQ ? answer : null, errs };
+    });
+    const bad = parsed.filter(p => p.errs.length);
+    $('booth-preview').innerHTML = `<p><b>${parsed.length}개</b> 읽음 ${bad.length ? `· <span style="color:var(--red)">${bad.length}개 확인 필요</span>` : ''}</p>
+      <div class="scroll" style="max-height:300px"><table class="tbl"><tr><th>동아리</th><th>분야</th><th>문제</th><th class="num">정답</th><th>확인</th></tr>` +
+      parsed.map(p => `<tr class="${p.errs.length ? 'err-row' : ''}"><td>${esc(p.name)}</td><td>${esc(p.field)}</td><td style="white-space:normal">${esc(p.question)}</td><td class="num">${p.answer || '-'}</td><td>${p.errs.join(', ') || '✓'}</td></tr>`).join('') +
+      `</table></div><button class="btn" id="do-import" style="margin-top:10px" ${bad.length ? 'disabled' : ''}>${bad.length ? '오류를 고친 뒤 다시 올려 주세요' : '이대로 불러오기'}</button>`;
+    const btn = $('do-import');
+    if (!bad.length) btn.onclick = async () => {
+      btn.disabled = true;
+      const r = await call('admin_import_booths', { p_rows: parsed.map(({ errs, ...p }) => p) });
+      toast(`추가 ${r.added}곳 · 수정 ${r.updated}곳`, 'ok');
+      $('booth-preview').innerHTML = '';
+      await loadBooths(); renderBooths();
+    };
+  };
+  $('f-roster').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const rows = parseCSV(await file.text());
+    e.target.value = '';
+    if (rows.length && !/^[0-9]+$/.test(rows[0][0])) rows.shift();
+    const parsed = rows.map(r => ({ sid: (r[0] || '').trim(), class: parseInt(r[1], 10) }));
+    const bad = parsed.filter(p => !/^[0-9]{8,10}$/.test(p.sid) || !(p.class >= 1 && p.class <= 15));
+    $('roster-preview').innerHTML = `<p><b>${parsed.length}명</b> 읽음 ${bad.length ? `· <span style="color:var(--red)">${bad.length}줄 오류: ${bad.slice(0, 5).map(b => esc(b.sid || '(빈칸)')).join(', ')}</span>` : ''}</p>
+      <button class="btn" id="do-roster" ${bad.length ? 'disabled' : ''}>${bad.length ? '오류를 고친 뒤 다시 올려 주세요' : '학번 리스트 불러오기'}</button>`;
+    if (!bad.length) $('do-roster').onclick = async () => {
+      const r = await call('admin_import_roster', { p_rows: parsed, p_replace: $('roster-replace').checked });
+      toast(`학번 리스트 ${r.roster}명`, 'ok'); $('roster-count').textContent = `현재 ${r.roster}명`;
+      $('roster-preview').innerHTML = '';
+    };
+  };
+
+  // ---------- 지도 배치 ----------
+  const floorOK = {};
+  function renderMapTab() {
+    $('mp-floors').innerHTML = [1, 2, 3, 4].map(n => `<button class="btn sm ${n === mpFloor ? '' : 'ghost'}" data-f="${n}">${n}층</button>`).join('');
+    $('mp-floors').querySelectorAll('button').forEach(b => b.onclick = () => { mpFloor = +b.dataset.f; renderMapTab(); });
+    $('mp-list').innerHTML = FIELDS.map(f => {
+      const bs = BOOTHS.filter(b => b.field === f); if (!bs.length) return '';
+      return `<div class="small muted" style="margin:8px 0 4px;font-weight:700">${f}</div>` + bs.map(b =>
+        `<button data-id="${b.id}" class="${b.id === mpSel ? 'sel' : ''} ${b.floor ? '' : 'unplaced'}">${esc(b.name)}<span class="pos">${b.floor ? b.floor + '층' : '미배치'}</span></button>`).join('');
+    }).join('') || '<p class="muted">먼저 동아리를 불러와 주세요.</p>';
+    $('mp-list').querySelectorAll('button').forEach(el => el.onclick = () => {
+      mpSel = +el.dataset.id; const b = BOOTHS.find(x => x.id === mpSel);
+      if (b.floor) mpFloor = b.floor; renderMapTab();
+    });
+    const sel = BOOTHS.find(b => b.id === mpSel);
+    $('mp-sel').textContent = sel ? `선택: ${sel.name} — 지도에서 위치를 눌러 주세요` : '왼쪽에서 동아리를 골라 주세요';
+    const bg = floorOK[mpFloor] === false ? `<div class="ph">${mpFloor}층 평면도 이미지가 없어요<br><span class="small">assets/floor${mpFloor}.png 를 넣으면 여기 보여요. 지금도 위치는 찍을 수 있어요.</span></div>`
+      : `<img src="assets/floor${mpFloor}.png" alt="">`;
+    $('mp-stage').innerHTML = bg + BOOTHS.filter(b => b.floor === mpFloor && b.x != null).map(b =>
+      `<div class="mk ${b.id === mpSel ? 'sel' : ''}" style="left:${b.x}%;top:${b.y}%">${esc(b.name)}</div>`).join('');
+    const img = $('mp-stage').querySelector('img');
+    if (img) img.addEventListener('error', () => { floorOK[mpFloor] = false; renderMapTab(); }, { once: true });
+  }
+  $('mp-stage').onclick = async e => {
+    if (!mpSel) { toast('먼저 동아리를 골라 주세요'); return; }
+    const r = $('mp-stage').getBoundingClientRect();
+    const x = +((e.clientX - r.left) / r.width * 100).toFixed(1), y = +((e.clientY - r.top) / r.height * 100).toFixed(1);
+    await call('admin_set_booth_pos', { p_id: mpSel, p_floor: mpFloor, p_x: x, p_y: y });
+    const b = BOOTHS.find(x => x.id === mpSel); Object.assign(b, { floor: mpFloor, x, y });
+    renderMapTab();
+  };
+  $('mp-clear').onclick = async () => {
+    if (!mpSel) return;
+    await call('admin_set_booth_pos', { p_id: mpSel, p_floor: null, p_x: null, p_y: null });
+    Object.assign(BOOTHS.find(x => x.id === mpSel), { floor: null, x: null, y: null }); renderMapTab();
+  };
+
+  // ---------- QR ----------
+  function qrUrl(code) { const base = $('qr-base').value.trim(); return base + (base.includes('?') ? '&' : '?') + 'b=' + encodeURIComponent(code); }
+  function pageHTML(b) { return `<div class="qr-page"><div class="nm">${esc(b.name)}</div><div class="qr">${makeQRSvg(qrUrl(b.code))}</div></div>`; }
+  function renderQR() {
+    $('qr-pages').innerHTML = BOOTHS.length ? BOOTHS.map(pageHTML).join('') : '<p class="muted">먼저 동아리를 불러와 주세요.</p>';
+  }
+  $('qr-base').addEventListener('change', renderQR);
+  $('qr-print').onclick = () => {
+    if (!BOOTHS.length) return;
+    $('print-area').innerHTML = BOOTHS.map(pageHTML).join('');
+    window.print();
+  };
+
+  // ---------- 설정 ----------
+  function renderSettings() {
+    const s = OV.settings;
+    $('set-prog').checked = !!s.show_class_progress;
+    $('set-score').checked = !!s.show_class_score;
+    $('map-view').innerHTML = s.stat_map
+      ? `<table class="tbl map-tbl"><tr><th>동아리 분야</th><th>능력치</th></tr>${FIELDS.map(f => `<tr><td><b>${f}</b></td><td>${STAT_LABEL[s.stat_map[f]]}</td></tr>`).join('')}</table>`
+      : '<p class="muted">아직 추첨하지 않았어요.</p>';
+  }
+  $('set-prog').onchange = async () => { await call('admin_update_settings', { p: { show_class_progress: $('set-prog').checked } }); toast('저장했어요', 'ok'); };
+  $('set-score').onchange = async () => { await call('admin_update_settings', { p: { show_class_score: $('set-score').checked } }); toast('저장했어요', 'ok'); };
+  $('btn-draw').onclick = async () => {
+    if (OV.settings.stat_map && !confirm('이미 추첨한 결과가 있어요. 다시 추첨할까요?')) return;
+    await call('admin_update_settings', { p: { stat_map: PX.drawStatMap() } });
+    await loadOverview(); renderSettings(); toast('추첨했어요', 'ok');
+  };
+  $('btn-undraw').onclick = async () => {
+    if (!confirm('추첨 결과를 지울까요?')) return;
+    await call('admin_update_settings', { p: { stat_map: null } }); await loadOverview(); renderSettings();
+  };
+  async function typedConfirm(msg) { return prompt(msg + '\n\n계속하려면 "초기화"라고 입력해 주세요.') === '초기화'; }
+  $('rs-records').onclick = async () => {
+    if (!await typedConfirm('모든 방문 기록과 접속한 학번을 삭제하고 상태를 "시작 전"으로 돌려요. 결과 CSV를 먼저 받았는지 확인하세요.')) return;
+    await call('admin_reset', { p_mode: 'records' }); toast('기록을 모두 삭제했어요', 'ok'); loadOverview();
+  };
+  $('rs-roster').onclick = async () => {
+    if (!await typedConfirm('학번 리스트를 삭제해요.')) return;
+    await call('admin_reset', { p_mode: 'roster' }); toast('학번 리스트를 삭제했어요', 'ok');
+  };
+  $('demo-fill').onclick = async () => { await call('admin_demo_fill'); toast('가짜 기록을 채웠어요', 'ok'); setTab('dash'); };
+  $('demo-reset').onclick = () => { if (!confirm('데모 데이터를 처음 상태로 돌릴까요?')) return; MockDB.reset(); toast('처음으로 돌렸어요', 'ok'); setTab('dash'); };
+
+  if (API.Auth.loggedIn()) showApp(); else showLogin();
+})();
+</script>
+</body>
+</html>

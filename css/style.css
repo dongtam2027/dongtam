@@ -1,0 +1,86 @@
+/* 포닉스 강화하기 · 공통 스타일 (새터 현수막의 크림·브라운·오렌지 톤) */
+:root {
+  --bg: #FBF2E2;
+  --card: #FFFAF2;
+  --line: #EADBC4;
+  --ink: #5B2A1C;
+  --ink-2: #8A5A48;
+  --brand: #E8873A;
+  --brand-d: #C9662A;
+  --red: #C8463A;
+  --green: #3E9A5C;
+  --blue: #3C7FCB;
+  --gold: #E0A93A;
+  --radius: 14px;
+  --shadow: 0 2px 10px rgba(91, 42, 28, .08);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { margin: 0 0 .5em; line-height: 1.3; }
+a { color: var(--brand-d); }
+.hidden { display: none !important; }
+.muted { color: var(--ink-2); }
+.small { font-size: 13px; }
+.center { text-align: center; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row.wrap { flex-wrap: wrap; }
+.grow { flex: 1; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+.card + .card { margin-top: 12px; }
+
+.btn {
+  appearance: none; border: 0; border-radius: 12px; padding: 12px 16px; font: inherit; font-weight: 700;
+  background: var(--brand); color: #fff; cursor: pointer; transition: transform .05s, background .15s;
+}
+.btn:active { transform: scale(.98); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.block { display: block; width: 100%; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+.btn.dark { background: var(--ink); }
+.btn.red { background: var(--red); }
+.btn.green { background: var(--green); }
+.btn.sm { padding: 7px 11px; font-size: 13px; border-radius: 9px; }
+
+input, select, textarea {
+  font: inherit; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
+  padding: 11px 12px; width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); }
+label.lbl { display: block; font-weight: 700; margin: 12px 0 6px; }
+
+.chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: #F3E6D2; color: var(--ink-2); }
+.chip.on { background: var(--green); color: #fff; }
+.chip.warn { background: #F7D9D4; color: var(--red); }
+.chip.run { background: #DDF0E2; color: var(--green); }
+.chip.end { background: #F3E6D2; color: var(--ink-2); }
+
+.bar { height: 10px; background: #F1E3CF; border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--brand); border-radius: 99px; transition: width .4s; }
+
+table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.tbl th, table.tbl td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+table.tbl th { color: var(--ink-2); font-weight: 700; background: #F7EBD8; position: sticky; top: 0; }
+table.tbl td.num, table.tbl th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+#toast-box { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 999; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.toast { background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 600; box-shadow: var(--shadow); transition: opacity .4s; max-width: 90vw; }
+.toast.err { background: var(--red); }
+.toast.ok { background: var(--green); }
+.toast.out { opacity: 0; }
+
+.demo-flag { background: #FFE7C2; color: #8A4B12; font-size: 12px; font-weight: 700; text-align: center; padding: 5px; }
+
+/* 포닉스(공식 이미지가 없을 때는 분반 배지) */
+.phx { position: relative; display: grid; place-items: center; margin: 0 auto; }
+.phx .aura { position: absolute; inset: 0; border-radius: 50%; opacity: .35; filter: blur(8px); }
+.phx .aura.gold { background: radial-gradient(circle, #FFE08A 0%, #E0A93A 60%, transparent 72%) !important; opacity: .8; }
+.phx img { position: relative; width: 78%; height: 78%; object-fit: contain; }
+.phx .badge { position: relative; width: 70%; height: 70%; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; font-weight: 800; border: 5px solid rgba(255,255,255,.8); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
